@@ -1,0 +1,25 @@
+databases:
+  - name: educloud-db
+    plan: basic-256mb
+    databaseName: educloud
+    user: educloud
+
+services:
+  - type: web
+    name: universal-educloud
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: educloud-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SUPERADMIN_EMAIL
+        sync: false
+      - key: SUPERADMIN_PASSWORD
+        sync: false

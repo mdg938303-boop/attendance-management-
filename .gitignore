@@ -1,0 +1,6 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+educloud.db
+.DS_Store
