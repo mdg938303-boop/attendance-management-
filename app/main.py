@@ -235,3 +235,4 @@ def audit_logs(user: User = Depends(current_user), db: Session = Depends(get_db)
 
 # Phase 2 module is loaded after the Phase 1 routes and database models.
 from app import phase2  # noqa: E402,F401
+from app import phase3  # noqa: E402,F401
