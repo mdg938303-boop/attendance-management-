@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashhead"><div><span class="eyebrow">ATTENDANCE WORKSPACE</span><h1>Attendance Management</h1><p class="muted">দৈনিক উপস্থিতি হাতে এন্ট্রি ও রিপোর্ট</p></div><a class="btn secondary" href="/dashboard">← Dashboard</a></section>
+<section class="stats"><article><small>Present</small><h2 id="presentCount">0</h2></article><article><small>Late</small><h2 id="lateCount">0</h2></article><article><small>Absent</small><h2 id="absentCount">0</h2></article><article><small>Total marked</small><h2 id="totalCount">0</h2></article></section>
+<section class="panel"><h2>Mark attendance</h2><form id="attendanceForm" class="manage-form"><div class="manage-grid">
+<label>Person type<select name="person_type"><option value="student">Student</option><option value="staff">Teacher / Staff</option></select></label>
+<label>Person ID<input name="person_id" type="number" min="1" required placeholder="Student/Staff ID"></label>
+<label>Date<input name="attendance_date" type="date" required></label>
+<label>Status<select name="status"><option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option></select></label>
+<label>Check-in time<input name="check_in" type="time"></label><label>Note<input name="note" maxlength="250"></label>
+</div><button class="btn" type="submit">Save attendance</button><p id="attendanceNotice" class="muted" role="status"></p></form></section>
+<section class="panel" style="margin-top:18px"><div class="table-head"><h2>Daily records</h2><div><input id="filterDate" type="date"><button class="btn secondary" id="refreshAttendance" type="button">Refresh</button></div></div><div class="table-scroll"><table class="manage-table"><thead><tr><th>Person</th><th>Type</th><th>Status</th><th>Check-in</th><th>Source</th></tr></thead><tbody id="attendanceRows"></tbody></table></div></section>
+<script>
+(()=>{const today=new Date().toLocaleDateString("en-CA"),form=document.getElementById("attendanceForm"),date=document.getElementById("filterDate"),notice=document.getElementById("attendanceNotice"),rows=document.getElementById("attendanceRows");date.value=today;form.elements.attendance_date.value=today;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function req(url,opt={}){const r=await fetch(url,{...opt,headers:{"Content-Type":"application/json"}}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||"Request failed");return d;}
+async function load(){try{const [list,s]=await Promise.all([req("/api/v1/attendance?attendance_date="+date.value),req("/api/v1/attendance/summary?attendance_date="+date.value)]);for(const [id,v] of [["presentCount",s.present],["lateCount",s.late],["absentCount",s.absent],["totalCount",s.total_marked]])document.getElementById(id).textContent=v;rows.innerHTML=list.map(x=>"<tr><td>"+esc(x.person_name)+" (#"+x.person_id+")</td><td>"+esc(x.person_type)+"</td><td>"+esc(x.status)+"</td><td>"+esc(x.check_in)+"</td><td>"+esc(x.source)+"</td></tr>").join("")||'<tr><td colspan="5">No records for this date.</td></tr>';}catch(e){notice.textContent=e.message;}}
+form.addEventListener("submit",async e=>{e.preventDefault();const p=Object.fromEntries(new FormData(form));try{await req("/api/v1/attendance",{method:"POST",body:JSON.stringify(p)});notice.textContent="Attendance saved.";await load();}catch(err){notice.textContent=err.message;}});document.getElementById("refreshAttendance").addEventListener("click",load);date.addEventListener("change",load);load();})();
+</script>
+{% endblock %}
