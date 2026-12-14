@@ -95,17 +95,16 @@ def devices_page(request: Request, user: User = Depends(institution_admin)):
 
 
 @router.get("/api/v1/attendance")
-def list_attendance(attendance_date: date = date.today(), user: User = Depends(institution_admin), db: Session = Depends(get_db)):
+def list_attendance(attendance_date: date | None = None, user: User = Depends(institution_admin), db: Session = Depends(get_db)):
+    attendance_date = attendance_date or date.today()
     rows = db.query(AttendanceRecord).filter(
         AttendanceRecord.institution_id == user.institution_id,
         AttendanceRecord.attendance_date == attendance_date
     ).order_by(AttendanceRecord.id.desc()).limit(1000).all()
     result = []
     for row in rows:
-        person = tenant_person(db, user.institution_id, row.person_type, row.person_id) if row.status != "absent" else None
-        if person is None:
-            model = Student if row.person_type == "student" else Staff
-            person = db.query(model).filter(model.id == row.person_id, model.institution_id == user.institution_id).first()
+        model = Student if row.person_type == "student" else Staff
+        person = db.query(model).filter(model.id == row.person_id, model.institution_id == user.institution_id).first()
         result.append({"id": row.id, "person_type": row.person_type, "person_id": row.person_id,
             "person_name": person.full_name if person else "Inactive / unavailable",
             "attendance_date": row.attendance_date.isoformat(), "status": row.status,
@@ -149,7 +148,8 @@ def create_attendance(payload: dict = Body(...), user: User = Depends(institutio
 
 
 @router.get("/api/v1/attendance/summary")
-def attendance_summary(attendance_date: date = date.today(), user: User = Depends(institution_admin), db: Session = Depends(get_db)):
+def attendance_summary(attendance_date: date | None = None, user: User = Depends(institution_admin), db: Session = Depends(get_db)):
+    attendance_date = attendance_date or date.today()
     rows = db.query(AttendanceRecord).filter(AttendanceRecord.institution_id == user.institution_id,
         AttendanceRecord.attendance_date == attendance_date).all()
     return {"date": attendance_date.isoformat(), "total_marked": len(rows),
