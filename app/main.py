@@ -232,3 +232,6 @@ def audit_logs(user: User = Depends(current_user), db: Session = Depends(get_db)
         q = q.filter(AuditLog.institution_id == user.institution_id)
     rows = q.order_by(AuditLog.created_at.desc()).limit(100).all()
     return [{"action": x.action, "details": x.details, "created_at": x.created_at.isoformat()} for x in rows]
+
+# Phase 2 module is loaded after the Phase 1 routes and database models.
+from app import phase2  # noqa: E402,F401

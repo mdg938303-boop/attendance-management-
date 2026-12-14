@@ -1,58 +1,22 @@
-# Universal EduCloud — Phase 1 Foundation
+# Universal EduCloud — Phase 2
 
-বাংলা + English ভিত্তিক School, Madrasa & College SaaS platform-এর প্রথম foundation release।
+Phase 2 extends the Phase 1 foundation with institution-scoped campus, student and staff management.
 
-## Phase 1-এ যা আছে
-- Public landing page
-- Institution self-registration
-- Secure login/logout
-- Institution-specific workspace
-- Super Admin bootstrap via environment variables
-- Multi-tenant foundation (`institution_id`)
-- Super Admin-only institution listing API
-- Audit log foundation
-- Health endpoint
-- Responsive mobile UI
-- Render Blueprint ও PostgreSQL configuration
+## Included
+- Campus create/list/edit/deactivate/delete (delete is blocked when linked records exist).
+- Student create/list/edit/deactivate.
+- Staff/teacher create/list/edit/deactivate.
+- Institution-admin-only management screens and APIs.
+- Tenant isolation: every query and foreign-key validation is scoped to the logged-in institution.
+- Unique campus codes, admission numbers and employee IDs within each institution.
+- Management screens: `/campuses`, `/students`, `/staff`.
+- JSON APIs under `/api/v1/campuses`, `/api/v1/students`, and `/api/v1/staff`.
 
-## এখনো যা নেই
-Student/Teacher CRUD, Campus CRUD, ZKTeco integration, attendance processing, fees, exams, subscriptions, guardian portal — এগুলো পরবর্তী Phase।
+## Deploy
+This branch is `phase-2-institution-management`. Review/merge its pull request into `main` to trigger the existing Render auto-deploy (if enabled). Existing Render environment variables and PostgreSQL database are reused.
 
-## Render-এ Android ফোন থেকে Deploy
-
-1. GitHub-এ নতুন repository তৈরি করুন: `universal-educloud`।
-2. ZIP extract করে সব ফাইল ওই repository-তে upload করুন। GitHub mobile website বা GitHub app ব্যবহার করতে পারেন।
-3. Render.com-এ লগইন করুন।
-4. **New + → Blueprint** নির্বাচন করে GitHub repository connect করুন।
-5. Render `render.yaml` পড়ে Web Service ও PostgreSQL database তৈরি করবে।
-6. `SUPERADMIN_EMAIL` এবং `SUPERADMIN_PASSWORD` চাইলে নিজের আলাদা Admin credentials দিন।
-7. Deploy শেষ হলে Render-এর দেওয়া `https://...onrender.com` URL খুলুন।
-8. Super Admin credentials দিয়ে `/login`-এ লগইন করুন। নতুন প্রতিষ্ঠান `/register` থেকে রেজিস্ট্রেশন করতে পারবে।
-
-> Render plan ও PostgreSQL pricing/availability সময়ের সঙ্গে বদলায়। Deploy করার আগে Render Dashboard-এ বর্তমান খরচ ও database plan দেখে নেবেন। Free web service sleep করতে পারে; production attendance-এর জন্য always-on service ব্যবহার করুন।
-
-## Local Run (ঐচ্ছিক)
-Python 3.11+:
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload
-```
-তারপর `http://127.0.0.1:8000` খুলুন।
-
-## API
-- `GET /health`
-- `GET /api/v1/me` (login required)
-- `GET /api/v1/institutions` (super admin only)
-- `GET /api/v1/audit-logs` (login required)
-- Interactive API docs: `/docs`
-
-## Important production checklist
-- Render-এ `SECRET_KEY` generate করুন; কখনো public repository-তে secret রাখবেন না।
-- Super Admin password শক্তিশালী ও অনন্য রাখুন।
-- Production domain-এ HTTPS ব্যবহার করুন।
-- Database backup চালু করুন।
-- বাস্তব শিক্ষার্থীর তথ্য যোগ করার আগে Privacy Policy, Terms, consent, data retention ও access-control review সম্পন্ন করুন।
-- এই Phase 1 foundation-এ CSRF hardening, email verification, password reset, rate limiting, formal migrations ও automated tests পরবর্তী hardening task হিসেবে বাকি আছে। Production-এ বড় পরিসরে ব্যবহারের আগে এগুলো সম্পন্ন করতে হবে।
+## Notes
+- New tables are created at application startup using SQLAlchemy metadata. Existing tables are not altered.
+- This is a Phase 2 foundation, not a claim of full production readiness. Before real student records are entered, add Alembic migrations, CSRF protection for browser forms, rate limiting, automated tests, backups, privacy/consent workflows and a security review.
+- Campus ID fields on the student/staff screens are optional numeric IDs; create campuses first and use their IDs.
+- Student/staff “delete” actions deactivate records to preserve institutional records.

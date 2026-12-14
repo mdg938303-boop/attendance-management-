@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashhead">
+  <div><span class="eyebrow">INSTITUTION WORKSPACE</span><h1>{{ heading }}</h1><p class="muted">{{ subheading }}</p></div>
+  <a class="btn secondary" href="/dashboard">← Dashboard</a>
+</section>
+<section class="panel">
+  <form id="recordForm" class="manage-form">
+    <div id="fields" class="manage-grid"></div>
+    <button class="btn" type="submit">Save record</button>
+    <button class="btn secondary" type="button" id="cancelEdit" hidden>Cancel edit</button>
+  </form>
+  <p id="notice" class="muted" role="status"></p>
+</section>
+<section class="panel" style="margin-top:18px">
+  <div class="table-head"><h2>Records</h2><button class="btn secondary" id="reload" type="button">Refresh</button></div>
+  <div class="table-scroll"><table class="manage-table"><thead id="tableHead"></thead><tbody id="tableBody"></tbody></table></div>
+</section>
+<script>
+(() => {
+ const kind={{ entity|tojson }};
+ const configs={
+  campuses:{api:"/api/v1/campuses",fields:[["name","Campus name","text",true],["code","Campus code","text",true],["address","Address","text",false],["phone","Phone","tel",false]],cols:["name","code","address","phone","active"]},
+  students:{api:"/api/v1/students",fields:[["admission_no","Admission number","text",true],["full_name","Student name","text",true],["guardian_name","Guardian name","text",false],["guardian_phone","Guardian phone","tel",false],["class_name","Class","text",false],["section","Section","text",false],["roll_no","Roll","text",false],["campus_id","Campus ID (optional)","number",false]],cols:["admission_no","full_name","class_name","section","roll_no","active"]},
+  staff:{api:"/api/v1/staff",fields:[["employee_id","Employee ID","text",true],["full_name","Full name","text",true],["designation","Designation","text",false],["phone","Phone","tel",false],["email","Email","email",false],["campus_id","Campus ID (optional)","number",false]],cols:["employee_id","full_name","designation","phone","email","active"]}
+ };
+ const cfg=configs[kind], form=document.getElementById("recordForm"), fields=document.getElementById("fields"), body=document.getElementById("tableBody"), head=document.getElementById("tableHead"), notice=document.getElementById("notice");
+ let editing=null, rows=[];
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function renderForm(item={}){fields.innerHTML=cfg.fields.map(([key,label,type,required])=>'<label>'+esc(label)+'<input name="'+key+'" type="'+type+'" '+(required?'required':'')+' value="'+esc(item[key]??"")+'" '+(type==="number"?'min="1"':'')+'></label>').join("");}
+ function message(s,error=false){notice.textContent=s;notice.style.color=error?"#b42318":"";}
+ async function request(url,options={}){const r=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.detail||"Request failed");return data;}
+ async function load(){try{rows=await request(cfg.api);head.innerHTML="<tr>"+cfg.cols.map(c=>"<th>"+esc(c.replaceAll("_"," "))+"</th>").join("")+"<th>Actions</th></tr>";body.innerHTML=rows.map(row=>"<tr>"+cfg.cols.map(c=>"<td>"+esc(c==="active"?(row[c]?"Active":"Inactive"):row[c])+"</td>").join("")+'<td><button class="small-action" data-edit="'+row.id+'">Edit</button> <button class="small-action danger" data-delete="'+row.id+'">Deactivate</button></td></tr>').join("")||'<tr><td colspan="'+(cfg.cols.length+1)+'">No records yet.</td></tr>';message(rows.length+" record(s) loaded.");}catch(e){message(e.message,true);}}
+ form.addEventListener("submit",async e=>{e.preventDefault();const payload=Object.fromEntries(new FormData(form).entries());if(payload.campus_id==="")delete payload.campus_id;try{await request(editing?cfg.api+"/"+editing:cfg.api,{method:editing?"PATCH":"POST",body:JSON.stringify(payload)});form.reset();editing=null;document.getElementById("cancelEdit").hidden=true;message("Saved successfully.");await load();}catch(e){message(e.message,true);}});
+ body.addEventListener("click",async e=>{const edit=e.target.dataset.edit,del=e.target.dataset.delete;if(edit){const row=rows.find(x=>x.id===Number(edit));editing=row.id;renderForm(row);document.getElementById("cancelEdit").hidden=false;message("Editing record #"+edit);window.scrollTo({top:0,behavior:"smooth"});}if(del){if(!confirm("Deactivate this record?"))return;try{await request(cfg.api+"/"+del,{method:"DELETE"});message("Record deactivated.");await load();}catch(e){message(e.message,true);}}});
+ document.getElementById("cancelEdit").addEventListener("click",()=>{editing=null;form.reset();renderForm();document.getElementById("cancelEdit").hidden=true;message("Edit cancelled.");});
+ document.getElementById("reload").addEventListener("click",load);
+ renderForm();load();
+})();
+</script>
+{% endblock %}
