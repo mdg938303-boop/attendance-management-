@@ -39,3 +39,16 @@ The Phase 3 receiver is a secure generic JSON event endpoint, **not yet a native
 ### Before real attendance deployment
 
 Run application/API tests against a staging database, add Alembic migrations, CSRF protection, rate limiting, backup/restore verification, audit coverage and a privacy/security review. Phase 3 is a development foundation; do not enter real student attendance data until those checks are complete.
+
+
+## Phase 4 — Fees and Finance foundation
+
+- Institution-scoped fee categories.
+- Student invoices with invoice number, amount, due date and academic year.
+- Manual payment records with cash, bank, mobile banking or other method labels.
+- Partial/full payment balance calculation and finance summary.
+- Finance workspace at `/finance`.
+
+### Limitations and safety
+
+This phase records payments manually; it does not connect to bKash, Nagad, Rocket, cards or any payment gateway. Do not collect or store card PINs, OTPs, passwords or mobile-wallet credentials. No accounting ledger, refunds, reconciliation or printable receipts are included yet. New SQLAlchemy tables currently rely on `create_all`; proper Alembic migrations and staging tests are required before production use.
