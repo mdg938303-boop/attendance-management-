@@ -210,12 +210,13 @@ def rotate_device_key(device_id: int, user: User = Depends(institution_admin), d
 @router.post("/api/v1/devices/push/{serial_number}")
 def receive_device_events(serial_number: str, payload: dict = Body(...),
     x_device_key: str = Header(default="", alias="X-Device-Key"), db: Session = Depends(get_db)):
-    device = db.query(AttendanceDevice).filter(AttendanceDevice.serial_number == serial_number,
-        AttendanceDevice.active.is_(True)).first()
-    if not device or not x_device_key:
+    candidates = db.query(AttendanceDevice).filter(AttendanceDevice.serial_number == serial_number,
+        AttendanceDevice.active.is_(True)).all()
+    if not candidates or not x_device_key:
         raise HTTPException(status_code=401, detail="Device authentication failed")
     supplied_hash = hashlib.sha256(x_device_key.encode()).hexdigest()
-    if not secrets.compare_digest(device.secret_hash, supplied_hash):
+    device = next((item for item in candidates if secrets.compare_digest(item.secret_hash, supplied_hash)), None)
+    if not device:
         raise HTTPException(status_code=401, detail="Device authentication failed")
     events = payload.get("events")
     if not isinstance(events, list) or not events or len(events) > 100:
