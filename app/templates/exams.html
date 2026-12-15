@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="dashhead"><div><span class="eyebrow">ACADEMIC WORKSPACE</span><h1>Examination & Results</h1><p class="muted">পরীক্ষা, বিষয়, নম্বর ও ফলাফল পরিচালনা করুন</p></div><a class="btn secondary" href="/dashboard">Dashboard</a></section>
+<section class="panel">
+<h2>নতুন বিষয়</h2>
+<form id="subjectForm" class="form-grid">
+<label>বিষয়ের নাম<input name="name" required maxlength="120"></label>
+<label>কোড<input name="code" required maxlength="30"></label>
+<label>শ্রেণি (ঐচ্ছিক)<input name="class_name" maxlength="80"></label>
+<label>পূর্ণ নম্বর<input name="full_marks" type="number" min="1" step="0.01" value="100" required></label>
+<label>পাস নম্বর<input name="pass_marks" type="number" min="0.01" step="0.01" value="33" required></label>
+<button class="btn" type="submit">বিষয় যোগ করুন</button></form><div id="subjects"></div>
+</section>
+<section class="panel">
+<h2>নতুন পরীক্ষা</h2>
+<form id="examForm" class="form-grid">
+<label>পরীক্ষার নাম<input name="title" required maxlength="140" placeholder="অর্ধবার্ষিক পরীক্ষা"></label>
+<label>শ্রেণি<input name="class_name" required maxlength="80"></label>
+<label>ধরন<input name="exam_type" value="term" maxlength="50"></label>
+<label>শিক্ষাবর্ষ<input name="academic_year" maxlength="20" placeholder="২০২৬"></label>
+<label>তারিখ<input name="exam_date" type="date"></label>
+<button class="btn" type="submit">পরীক্ষা তৈরি করুন</button></form><div id="exams"></div>
+</section>
+<section class="panel">
+<h2>নম্বর এন্ট্রি</h2>
+<p class="muted">পরীক্ষা, শিক্ষার্থী ও বিষয়ের ID দিয়ে নম্বর সংরক্ষণ করুন। শিক্ষার্থীকে আগে Student Management-এ যুক্ত থাকতে হবে।</p>
+<form id="markForm" class="form-grid">
+<label>পরীক্ষার ID<input name="exam_id" type="number" min="1" required></label>
+<label>শিক্ষার্থী ID<input name="student_id" type="number" min="1" required></label>
+<label>বিষয় ID<input name="subject_id" type="number" min="1" required></label>
+<label>প্রাপ্ত নম্বর<input name="marks_obtained" type="number" min="0" step="0.01" required></label>
+<label>মন্তব্য<input name="remarks" maxlength="250"></label>
+<button class="btn" type="submit">নম্বর সংরক্ষণ</button></form>
+</section>
+<section class="panel">
+<h2>ফলাফল ও মার্কশিট</h2>
+<form id="resultForm" class="form-grid"><label>পরীক্ষার ID<input name="exam_id" type="number" min="1" required></label><button class="btn" type="submit">ফলাফল দেখুন</button></form>
+<div id="results"></div>
+</section>
+<script>
+async function api(path, options={}) {
+  const response = await fetch(path, {...options, headers: {'Content-Type':'application/json', ...(options.headers||{})}});
+  const data = await response.json().catch(()=>({detail:'Server response could not be read'}));
+  if (!response.ok) throw new Error(data.detail || 'Request failed');
+  return data;
+}
+function formData(form){ return Object.fromEntries(new FormData(form).entries()); }
+function safe(value){ const e=document.createElement('span'); e.textContent=value ?? ''; return e.innerHTML; }
+async function refresh(){
+  const [subjects, exams]=await Promise.all([api('/api/v1/exam-subjects'),api('/api/v1/examinations')]);
+  document.getElementById('subjects').innerHTML='<h3>বিষয় তালিকা</h3>'+subjects.map(x=>'<p>#'+x.id+' · '+safe(x.name)+' ('+safe(x.code)+') — পূর্ণ '+safe(x.full_marks)+', পাস '+safe(x.pass_marks)+'</p>').join('');
+  document.getElementById('exams').innerHTML='<h3>পরীক্ষার তালিকা</h3>'+exams.map(x=>'<p>#'+x.id+' · '+safe(x.title)+' — '+safe(x.class_name)+' — '+safe(x.status)+'</p>').join('');
+}
+document.getElementById('subjectForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/v1/exam-subjects',{method:'POST',body:JSON.stringify(formData(e.target))});e.target.reset();await refresh();alert('বিষয় যোগ হয়েছে');}catch(err){alert(err.message);}});
+document.getElementById('examForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/v1/examinations',{method:'POST',body:JSON.stringify(formData(e.target))});e.target.reset();await refresh();alert('পরীক্ষা তৈরি হয়েছে');}catch(err){alert(err.message);}});
+document.getElementById('markForm').addEventListener('submit',async e=>{e.preventDefault();try{const d=formData(e.target);const id=d.exam_id;delete d.exam_id;await api('/api/v1/examinations/'+id+'/marks',{method:'POST',body:JSON.stringify(d)});alert('নম্বর সংরক্ষিত হয়েছে');}catch(err){alert(err.message);}});
+document.getElementById('resultForm').addEventListener('submit',async e=>{e.preventDefault();try{const d=formData(e.target);const data=await api('/api/v1/examinations/'+d.exam_id+'/results');const host=document.getElementById('results');host.innerHTML='<h3>'+safe(data.exam.title)+' — '+safe(data.exam.class_name)+'</h3>'+data.results.map(r=>'<article class="panel"><b>'+safe(r.student_name)+'</b> · Roll '+safe(r.roll_no)+' · '+safe(r.result)+' · GPA '+safe(r.gpa)+' · '+safe(r.percentage)+'%<p>'+r.subjects.map(s=>safe(s.subject)+': '+safe(s.obtained)+'/'+safe(s.full_marks)+' ('+safe(s.grade)+')').join(' | ')+'</p></article>').join('');}catch(err){alert(err.message);}});
+refresh().catch(err=>alert(err.message));
+</script>
+{% endblock %}
