@@ -67,7 +67,7 @@ class AuditLog(Base):
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Universal EduCloud", version="0.1.0", description="Phase 1 foundation")
+app = FastAPI(title="Universal EduCloud", version="0.1.0", description="School, Madrasa & College Management")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
@@ -233,7 +233,7 @@ def audit_logs(user: User = Depends(current_user), db: Session = Depends(get_db)
     rows = q.order_by(AuditLog.created_at.desc()).limit(100).all()
     return [{"action": x.action, "details": x.details, "created_at": x.created_at.isoformat()} for x in rows]
 
-# Phase 2 module is loaded after the Phase 1 routes and database models.
 from app import phase2  # noqa: E402,F401
 from app import phase3  # noqa: E402,F401
 from app import phase4  # noqa: E402,F401
+from app import phase5  # noqa: E402,F401
